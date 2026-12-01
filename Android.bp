@@ -342,16 +342,12 @@ cc_binary_host {
 
 genrule {
     name: "rootcanal_hci_packets_cxx_gen",
-    tools: [
-        ":pdl_cxx_generator",
-        ":pdlc",
-    ],
-    cmd: "set -o pipefail;" +
-        " $(location :pdlc) $(in) |" +
-        " $(location :pdl_cxx_generator)" +
+    defaults: ["pdl_cxx_generator_defaults"],
+    cmd: "$(location :pdlc)" +
+        " --output-format cxx" +
         " --namespace bluetooth::hci" +
         " --include-header hci/address.h" +
-        " --output $(out)",
+        " $(in) > $(out)",
     srcs: [
         "packets/hci_packets.pdl",
     ],
@@ -362,17 +358,13 @@ genrule {
 
 genrule {
     name: "rootcanal_link_layer_packets_cxx_gen",
-    tools: [
-        ":pdl_cxx_generator",
-        ":pdlc",
-    ],
-    cmd: "set -o pipefail;" +
-        " $(location :pdlc) $(in) |" +
-        " $(location :pdl_cxx_generator)" +
+    defaults: ["pdl_cxx_generator_defaults"],
+    cmd: "$(location :pdlc)" +
+        " --output-format cxx" +
         " --namespace model::packets" +
         " --include-header hci/address.h" +
         " --using-namespace bluetooth::hci" +
-        " --output $(out)",
+        " $(in) > $(out)",
     srcs: [
         "packets/link_layer_packets.pdl",
     ],
@@ -390,17 +382,13 @@ genrule {
 
 genrule {
     name: "rootcanal_bredr_bb_packets_cxx_gen",
-    tools: [
-        ":pdl_cxx_generator",
-        ":pdlc",
-    ],
-    cmd: "set -o pipefail;" +
-        " $(location :pdlc) $(in) |" +
-        " $(location :pdl_cxx_generator)" +
+    defaults: ["pdl_cxx_generator_defaults"],
+    cmd: "$(location :pdlc)" +
+        " --output-format cxx" +
         " --namespace bredr_bb" +
         " --include-header hci/address.h" +
         " --using-namespace bluetooth::hci" +
-        " --output $(out)",
+        " $(in) > $(out)",
     srcs: [
         "packets/bredr_bb_packets.pdl",
     ],

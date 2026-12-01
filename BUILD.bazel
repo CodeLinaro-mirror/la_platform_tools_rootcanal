@@ -191,6 +191,7 @@ cc_library(
         "include/hci/address_with_type.h",
         "include/hci/pcap_filter.h",
         "include/log.h",
+        "include/packet_sink.h",
         "include/pcap.h",
         "include/phy.h",
     ],
@@ -216,40 +217,31 @@ genrule(
     name = "rootcanal_hci_packets_cxx_gen",
     srcs = ["packets/hci_packets.pdl"],
     outs = ["packets/hci_packets.h"],
-    cmd = "set -o pipefail; $(location @pdl-compiler//:pdlc) $(SRCS) | $(location @pdl-compiler//:pdl_cxx_generator) --namespace bluetooth::hci --include-header hci/address.h --output $(OUTS)",
-    tools = [
-        "@pdl-compiler//:pdl_cxx_generator",
-        "@pdl-compiler//:pdlc",
-    ],
+    cmd = "$(execpath @pdl-compiler//:pdlc) --output-format cxx --namespace bluetooth::hci --include-header hci/address.h $(SRCS) > $(OUTS)",
+    tools = ["@pdl-compiler//:pdlc"],
 )
 
 genrule(
     name = "rootcanal_link_layer_packets_cxx_gen",
     srcs = ["packets/link_layer_packets.pdl"],
     outs = ["packets/link_layer_packets.h"],
-    cmd = "set -o pipefail; $(location @pdl-compiler//:pdlc) $(SRCS) | $(location @pdl-compiler//:pdl_cxx_generator) --namespace model::packets --include-header hci/address.h --using-namespace bluetooth::hci --output $(OUTS)",
-    tools = [
-        "@pdl-compiler//:pdl_cxx_generator",
-        "@pdl-compiler//:pdlc",
-    ],
+    cmd = "$(execpath @pdl-compiler//:pdlc) --output-format cxx --namespace model::packets --include-header hci/address.h --using-namespace bluetooth::hci $(SRCS) > $(OUTS)",
+    tools = ["@pdl-compiler//:pdlc"],
 )
 
 genrule(
     name = "rootcanal_bredr_bb_cxx_gen",
     srcs = ["packets/bredr_bb_packets.pdl"],
     outs = ["packets/bredr_bb_packets.h"],
-    cmd = "set -o pipefail; $(location @pdl-compiler//:pdlc) $(SRCS) | $(location @pdl-compiler//:pdl_cxx_generator) --namespace bredr_bb --include-header hci/address.h --using-namespace bluetooth::hci --output $(OUTS)",
-    tools = [
-        "@pdl-compiler//:pdl_cxx_generator",
-        "@pdl-compiler//:pdlc",
-    ],
+    cmd = "$(execpath @pdl-compiler//:pdlc) --output-format cxx --namespace bredr_bb --include-header hci/address.h --using-namespace bluetooth::hci $(SRCS) > $(OUTS)",
+    tools = ["@pdl-compiler//:pdlc"],
 )
 
 genrule(
     name = "hci_packets_rust_gen",
     srcs = ["packets/hci_packets.pdl"],
     outs = ["packets/hci_packets.rs"],
-    cmd = "$(location @pdl-compiler//:pdlc) --output-format rust $(SRCS) > $(OUTS)",
+    cmd = "$(execpath @pdl-compiler//:pdlc) --output-format rust $(SRCS) > $(OUTS)",
     tools = ["@pdl-compiler//:pdlc"],
 )
 
@@ -257,7 +249,7 @@ genrule(
     name = "lmp_packets_rust_gen",
     srcs = ["rust/lmp_packets.pdl"],
     outs = ["packets/lmp_packets.rs"],
-    cmd = "$(location @pdl-compiler//:pdlc) --output-format rust $(SRCS) > $(OUTS)",
+    cmd = "$(execpath @pdl-compiler//:pdlc) --output-format rust $(SRCS) > $(OUTS)",
     tools = ["@pdl-compiler//:pdlc"],
 )
 
@@ -265,7 +257,7 @@ genrule(
     name = "llcp_packets_rust_gen",
     srcs = ["rust/llcp_packets.pdl"],
     outs = ["packets/llcp_packets.rs"],
-    cmd = "$(location @pdl-compiler//:pdlc) --output-format rust $(SRCS) > $(OUTS)",
+    cmd = "$(execpath @pdl-compiler//:pdlc) --output-format rust $(SRCS) > $(OUTS)",
     tools = ["@pdl-compiler//:pdlc"],
 )
 
@@ -273,6 +265,6 @@ genrule(
     name = "ll_packets_rust_gen",
     srcs = ["packets/link_layer_packets.pdl"],
     outs = ["packets/link_layer_packets.rs"],
-    cmd = "$(location @pdl-compiler//:pdlc) --output-format rust $(SRCS) > $(OUTS)",
+    cmd = "$(execpath @pdl-compiler//:pdlc) --output-format rust $(SRCS) > $(OUTS)",
     tools = ["@pdl-compiler//:pdlc"],
 )
