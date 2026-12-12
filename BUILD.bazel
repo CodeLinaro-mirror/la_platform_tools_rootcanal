@@ -48,7 +48,6 @@ cc_library(
         "-fvisibility=hidden",
     ],
     includes = ["packages/modules/Bluetooth/tools/rootcanal/include"],
-    local_defines = ["-std=c++20"],
 )
 
 cc_library(
