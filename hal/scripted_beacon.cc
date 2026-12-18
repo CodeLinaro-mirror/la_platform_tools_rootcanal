@@ -161,7 +161,7 @@ void ScriptedBeacon::Tick() {
     }
     case PlaybackEvent::PLAYBACK_STARTED: {
       while (has_time_elapsed(next_ad_.ad_time)) {
-        auto ad = model::packets::LeLegacyAdvertisingPduBuilder::Create(
+        auto ad = model::packets::LeLegacyAdvertisingPduBuilder(
                 next_ad_.address, Address::kEmpty /* Destination */, AddressType::RANDOM,
                 AddressType::PUBLIC, LegacyAdvertisingType::ADV_NONCONN_IND, next_ad_.ad);
         SendLinkLayerPacket(std::move(ad), Phy::Type::LOW_ENERGY);
@@ -192,7 +192,7 @@ void ScriptedBeacon::ReceiveLinkLayerPacket(model::packets::LinkLayerPacketView 
     if (packet.GetDestinationAddress() == address_ && packet.GetType() == PacketType::LE_SCAN) {
       set_state(PlaybackEvent::SCANNED_ONCE);
       SendLinkLayerPacket(
-              model::packets::LeScanResponseBuilder::Create(
+              model::packets::LeScanResponseBuilder(
                       address_, packet.GetSourceAddress(), AddressType::PUBLIC,
                       std::vector(scan_response_data_.begin(), scan_response_data_.end())),
               Phy::Type::LOW_ENERGY);

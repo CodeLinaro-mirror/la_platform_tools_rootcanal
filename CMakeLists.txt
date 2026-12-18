@@ -81,27 +81,17 @@ function(pdl_gen)
     endforeach()
 
     add_custom_command(
-        OUTPUT "${pdl_OUTPUT_ABSOLUTE}.json"
-        COMMAND
-        ${pdlc_EXECUTABLE}
-                --output-format json
-                "${pdl_INPUT_ABSOLUTE}"
-                    > "${pdl_OUTPUT_ABSOLUTE}.json"
-        COMMENT "Analyzing ${pdl_INPUT}"
-        VERBATIM
-        DEPENDS pdlc ${pdl_INPUT_ABSOLUTE})
-
-    add_custom_command(
         OUTPUT "${pdl_OUTPUT_ABSOLUTE}"
         COMMAND
-        ${PDL_ROOT}/scripts/generate_cxx_backend.py
-                --input "${pdl_OUTPUT_ABSOLUTE}.json"
-                --output "${pdl_OUTPUT_ABSOLUTE}"
+        ${pdlc_EXECUTABLE}
+                --output-format cxx
                 --namespace ${pdl_NAMESPACE}
                 ${pdl_FLAGS}
+                "${pdl_INPUT_ABSOLUTE}"
+                    > "${pdl_OUTPUT_ABSOLUTE}"
         COMMENT "Generating c++ header from ${pdl_INPUT}"
         VERBATIM
-        DEPENDS pdlc ${pdl_OUTPUT_ABSOLUTE}.json)
+        DEPENDS pdlc ${pdl_INPUT_ABSOLUTE})
   endif()
 
   add_custom_target("pdl_gen-${pdl_NAME}" DEPENDS ${pdl_OUTPUT_ABSOLUTE})
