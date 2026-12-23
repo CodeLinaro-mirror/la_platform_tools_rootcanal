@@ -39,6 +39,7 @@
 #include "model/controller/le_advertiser.h"
 #include "model/controller/sco_connection.h"
 #include "model/controller/vendor_commands/le_apcf.h"
+#include "packet_sink.h"
 #include "packets/hci_packets.h"
 #include "packets/link_layer_packets.h"
 #include "phy.h"
@@ -131,18 +132,13 @@ public:
   void DisconnectAll(ErrorCode reason);
 
   // Set the callbacks for sending packets to the HCI.
-  void RegisterEventChannel(
-          const std::function<void(std::shared_ptr<bluetooth::hci::EventBuilder>)>& send_event);
+  void RegisterEventChannel(PacketSink<> const& send_event);
 
-  void RegisterAclChannel(
-          const std::function<void(std::shared_ptr<bluetooth::hci::AclBuilder>)>& send_acl);
+  void RegisterAclChannel(PacketSink<> const& send_acl);
 
-  void RegisterIsoChannel(
-          const std::function<void(std::shared_ptr<bluetooth::hci::IsoBuilder>)>& send_iso);
+  void RegisterIsoChannel(PacketSink<> const& send_iso);
 
-  void RegisterRemoteChannel(
-          const std::function<void(std::shared_ptr<model::packets::LinkLayerPacketBuilder>,
-                                   Phy::Type, int8_t)>& send_to_remote);
+  void RegisterRemoteChannel(PacketSink<Phy::Type, int8_t> const& send_to_remote);
 
   void RegisterRangingEstimator(
           std::function<unsigned(const Address source_address, const Address target_address)> const&
@@ -277,9 +273,6 @@ public:
   ErrorCode LeSetPhy(uint16_t connection_handle, bool all_phys_no_transmit_preference,
                      bool all_phys_no_receive_preference, uint8_t tx_phys, uint8_t rx_phys,
                      bluetooth::hci::PhyOptions phy_options);
-
-  // HCI LE Set Data Length (Vol 4, Part E § 7.8.33).
-  ErrorCode LeSetDataLength(uint16_t connection_handle, uint16_t tx_octets, uint16_t tx_time);
 
   // HCI LE Set Host Feature command (Vol 4, Part E § 7.8.115).
   ErrorCode LeSetHostFeature(uint8_t bit_number, uint8_t bit_value);
@@ -617,8 +610,14 @@ public:
           int8_t rssi_threshold);
 
 protected:
-  void SendLeLinkLayerPacket(std::unique_ptr<model::packets::LinkLayerPacketBuilder> packet,
-                             int8_t tx_power = 0);
+  void SendLeLinkLayerPacket(std::shared_ptr<std::vector<uint8_t>> packet, int8_t tx_power = 0);
+
+  template <typename Builder>
+  void SendLeLinkLayerPacket(Builder const& packet, int8_t tx_power = 0) {
+    if (auto bytes = TryEncodePacket(packet)) {
+      SendLeLinkLayerPacket(std::make_shared<std::vector<uint8_t>>(std::move(*bytes)), tx_power);
+    }
+  }
 
   void IncomingLeAclPacket(LeAclConnection& connection,
                            model::packets::LinkLayerPacketView incoming, int8_t rssi);
@@ -749,14 +748,6 @@ public:
     return true;
   }
 
-  uint16_t GetLeSuggestedMaxTxOctets() const { return le_suggested_max_tx_octets_; }
-  uint16_t GetLeSuggestedMaxTxTime() const { return le_suggested_max_tx_time_; }
-
-  void SetLeSuggestedMaxTxOctets(uint16_t max_tx_octets) {
-    le_suggested_max_tx_octets_ = max_tx_octets;
-  }
-  void SetLeSuggestedMaxTxTime(uint16_t max_tx_time) { le_suggested_max_tx_time_ = max_tx_time; }
-
 private:
   const Address& address_;
   const ControllerProperties& properties_;
@@ -790,10 +781,6 @@ private:
   uint64_t event_mask_page_2_{0x0};
   uint64_t le_event_mask_{0x01f};
 
-  // Suggested Default Data Length (Vol 4, Part E § 7.8.34).
-  uint16_t le_suggested_max_tx_octets_{0x001b};
-  uint16_t le_suggested_max_tx_time_{0x0148};
-
   // LE Default Subrate parameters (Vol 4, Part E § 7.8.123).
   LeAclSubrateParameters default_subrate_parameters_{};
 
@@ -813,18 +800,16 @@ private:
   AclConnectionHandler connections_;
 
   // Callbacks to send packets back to the HCI.
-  std::function<void(std::shared_ptr<bluetooth::hci::AclBuilder>)> send_acl_;
-  std::function<void(std::shared_ptr<bluetooth::hci::EventBuilder>)> send_event_;
-  std::function<void(std::shared_ptr<bluetooth::hci::IsoBuilder>)> send_iso_;
+  PacketSink<> send_acl_;
+  PacketSink<> send_event_;
+  PacketSink<> send_iso_;
 
   // Ranging estimator callback.
   std::function<unsigned(const Address source_address, const Address target_address)>
           ranging_estimator_{};
 
   // Callback to send packets to remote devices.
-  std::function<void(std::shared_ptr<model::packets::LinkLayerPacketBuilder>, Phy::Type phy_type,
-                     int8_t tx_power)>
-          send_to_remote_;
+  PacketSink<Phy::Type, int8_t> send_to_remote_;
 
   struct FilterAcceptListEntry {
     static constexpr int8_t kPathLossThresholdNoFiltering = 127;
@@ -924,16 +909,17 @@ private:
     std::optional<std::chrono::steady_clock::time_point> periodical_timeout;
 
     // Packet History
-    std::vector<pdl::packet::slice> history;
+    std::vector<std::vector<uint8_t>> history;
 
     bool IsEnabled() const { return scan_enable; }
 
-    bool IsPacketInHistory(pdl::packet::slice const& packet) const {
-      return std::any_of(history.begin(), history.end(),
-                         [packet](pdl::packet::slice const& a) { return a == packet; });
+    bool IsPacketInHistory(pdl::packet::weak_slice packet) const {
+      return std::any_of(history.begin(), history.end(), [packet](std::vector<uint8_t> const& a) {
+        return std::equal(a.begin(), a.end(), packet.begin(), packet.end());
+      });
     }
 
-    void AddPacketToHistory(pdl::packet::slice packet) { history.push_back(packet); }
+    void AddPacketToHistory(pdl::packet::weak_slice packet) { history.push_back(packet.bytes()); }
   };
 
   // Legacy and extended scanning properties.
